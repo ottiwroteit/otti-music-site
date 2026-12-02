@@ -1034,7 +1034,7 @@ cornerPillar.position.set(-5.55,1.9,-(PH*S/2)-1.05);scene.add(cornerPillar);   /
 
 /* ================================================================
    ARCADE WING — warehouse hall left of the studio (from OTTI's
-   reference video): truss + skylight ceiling, 16 cabinets in an L
+   reference video): truss + skylight ceiling, cabinets in an L
    (back wall + end wall). Every cabinet is clickable -> camera dives
    -> its real browser game opens in #arcframe.
    ================================================================ */
@@ -1119,24 +1119,17 @@ const arcUnits=[]; let curArc=null;
   const asMesh=new THREE.Mesh(new THREE.PlaneGeometry(2.7,2.7*640/760),nsM);
   asMesh.position.set(AX,2.95,AZ-4.38);wing.add(asMesh);
 
-  /* ---- cabinets: 16 real browser games, each in its own Tripo cabinet ----
-     Every game runs on its owner's site inside #arcframe. All 16 were tested inside this
-     site's origin on 2026-10-18 (1-3 clicks to gameplay, no install, no login, no files). */
+  /* ---- cabinets: real browser games, each in its own Tripo cabinet ----
+     Every game runs on its owner's site inside #arcframe. Re-tested inside this site's origin
+     on 2026-12-01; games whose sites now refuse to be shown in other sites, or went offline,
+     were removed with their cabinets. */
   const CAB_DEFS=[ // [key, marquee title, url, marquee color]   back wall first, then the end wall
     ['doom',       'DOOM',                   'https://silentspacemarine.com/',                    '#ff7a1a'],
-    ['quake3',     'QUAKE III',              'https://q3.pieter.com/',                            '#ff2a3a'],
     ['kino',       'KINO DER TOTEN',         'https://goofyahhbro69420.github.io/COD-ZOMBIES/',   '#c4101e'],
     ['cod',        'CLAUDE OF DUTY',         'https://froydinger.github.io/claude-of-duty/',      '#ff8a3a'],
-    ['smz',        'SUPER MARIO ZOMBIES',    'https://smz.fun/',                                  '#8dff1a'],
     ['simpsons',   'SIMPSONS HIT & RUN',     'https://vheissu.github.io/hit-and-run-web/',        '#ffd51a'],
-    ['battlecity', 'BATTLE CITY',            'https://battle-city.berrry.app/',                   '#ff2a2a'],
-    ['urt',        'URBAN TERROR',           'https://ut.pieter.com/',                            '#2a8cff'],
-    ['quake2',     'QUAKE II',               'https://q2.pieter.com/',                            '#ffab2a'],
-    ['quakeworld', 'QUAKEWORLD',             'https://q1.pieter.com/',                            '#d9a03a'],
     ['quake1',     'QUAKE',                  'https://www.netquake.io/',                          '#5aff3a'],
-    ['rtcw',       'WOLFENSTEIN',            'https://rtcw.pieter.com/',                          '#9ec4ff'],
     ['surf',       'SURF',                   'https://surfd.net/',                                '#1af0e0'],
-    ['bhop',       'BUNNYHOP',               'https://bunnyhop.lol/',                             '#ff4fb8'],
     ['welt',       'WELTENDÄMMERUNG',        'https://s-macke.github.io/weltendaemmerung/',       '#a24bff'],
     ['lba2',       'LITTLE BIG ADVENTURE 2', 'https://lba2remake.net/',                           '#1a8cff'],
   ];
@@ -1205,13 +1198,15 @@ const arcUnits=[]; let curArc=null;
     arcUnits.push({game,title,url,obj:grp,face});
     return grp;
   }
-  // 8 along the back wall, 8 down the end wall, all facing into the hall. The back row spans
-  // the whole wall up to the studio corner pillar (x -5.55); past it the studio wall hides them.
+  // Fixed slots, all facing into the hall: 8 along the back wall (spanning up to the studio
+  // corner pillar, x -5.55; past it the studio wall hides them), then 8 down the end wall.
+  // New games appended to CAB_DEFS fill the end wall next.
   const BACK_X0=AX-4.95, BACK_X1=cornerPillar.position.x-0.75;
-  CAB_DEFS.slice(0,8).forEach((def,i)=>buildCab(def,BACK_X0+(BACK_X1-BACK_X0)*i/7,AZ-3.7,0));
-  CAB_DEFS.slice(8).forEach((def,i)=>buildCab(def,AX-5.25,AZ-2.65+i*0.96,Math.PI/2));
+  CAB_DEFS.forEach((def,i)=>i<8
+    ?buildCab(def,BACK_X0+(BACK_X1-BACK_X0)*i/7,AZ-3.7,0)
+    :buildCab(def,AX-5.25,AZ-2.65+(i-8)*0.96,Math.PI/2));
   addEventListener('load',()=>setTimeout(()=>(window.requestIdleCallback||setTimeout)(startCabs),6000));
-  window._arcUnits=arcUnits;
+  window._arcUnits=arcUnits; window.CAB_COUNT=CAB_DEFS.length;
   window._arcProj=i=>{const u=arcUnits[i],v=new THREE.Vector3();u.face.getWorldPosition(v);v.project(camera);
     return {x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight,game:u.game,behind:v.z>1};}; // test hook: screen coords of a cabinet's face
   window._arcSelect=i=>{curArc=arcUnits[i];setCam('arc');}; // test hook: enter a cabinet like a click would
@@ -1873,10 +1868,10 @@ if(location.hash==='#selftest'){
   startGame();A(game.state==='playing'&&game.score===0&&game.balls===3,'reset');
   const n0=arcPool.length;spawnArc(...randomTxPair());A(arcPool.length===Math.min(n0+1,26),'arc spawn');
   const f0=stats.fans;fireTx();A(stats.fans>f0,'tx updates counters');
-  A(arcUnits.length===16,'16 arcade cabinets built');
+  A(arcUnits.length===CAB_COUNT&&CAB_COUNT>=1,'arcade cabinets built');
   A(arcUnits.every(u=>u.face&&u.obj&&u.game&&/^https:\/\//.test(u.url)),'every cabinet has an https game');
-  A(new Set(arcUnits.map(u=>u.game)).size===16,'16 distinct games');
-  A(arcUnits.filter(u=>Math.abs(u.obj.rotation.y)<1e-6).length===8,'8 cabinets on the back wall');
+  A(new Set(arcUnits.map(u=>u.game)).size===CAB_COUNT,'distinct games');
+  A(arcUnits.filter(u=>Math.abs(u.obj.rotation.y)<1e-6).length===Math.min(8,CAB_COUNT),'back wall fills first');
   A(arcSrcFor('doom')==='https://silentspacemarine.com/','a cabinet routes to its game');
   _arcSelect(0);A(arcframe.getAttribute('src')===arcUnits[0].url,'entering a cabinet loads its game');
   setCam('arcade');A(arcframe.getAttribute('src')==='about:blank','leaving a cabinet unloads the game');
